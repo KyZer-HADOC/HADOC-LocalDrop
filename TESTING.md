@@ -32,7 +32,7 @@ These checks cannot be completed by a source-code-only CI runner. Test with two 
 | Android ↔ PC, phone initially on another Wi-Fi | Android displays the system Wi-Fi approval; after approval it connects to the router details in the PC QR |
 | Android ↔ Android, both on the same Wi-Fi | Show QR uses the host phone's LAN address; scanning phone connects without a Wi-Fi join prompt |
 | Android ↔ Android, host has no normal Wi-Fi connection | Host creates a temporary Local-Only Hotspot; scanning phone approves the Android Wi-Fi request and connects |
-| Android ↔ Android, phones are on different existing Wi-Fi networks | The current LAN QR cannot bridge the two networks. Put both phones on the same Wi-Fi, or start the host while it has no normal Wi-Fi so the temporary-hotspot QR is used |
+| Android ↔ Android, both phones on mobile data (4G/5G) with no shared Wi-Fi | On the host choose **Show QR → Hotspot**; the host starts a temporary Local-Only Hotspot. The scanner approves Android's Wi-Fi join prompt, joins that hotspot, then pairs over the local network |
 | Android ↔ Android, router guest/AP isolation enabled | Connection may be blocked by the router; verify with client isolation disabled |
 | Chat and file transfer in both directions | Messages arrive and files complete with correct names and sizes |
 | Disconnect and reconnect same phone | Pairing remains valid and reconnect works |
