@@ -140,6 +140,10 @@ public sealed class LocalDropServer : IAsyncDisposable
         builder.WebHost.ConfigureKestrel(options =>
         {
             options.Limits.MaxRequestBodySize = null;
+            // Phones on Wi-Fi power-save stall for a few seconds mid-upload; Kestrel's default
+            // minimum data rate would abort the transfer. Large files must be allowed to be slow.
+            options.Limits.MinRequestBodyDataRate = null;
+            options.Limits.MinResponseDataRate = null;
             options.ListenAnyIP(_port);
         });
 
