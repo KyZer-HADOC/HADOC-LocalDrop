@@ -34,4 +34,10 @@ Name: "{group}\HADOC LocalDrop"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\HADOC LocalDrop"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
+; Allow the phone to reach the PC on the local subnet (Windows Firewall blocks it otherwise).
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""HADOC LocalDrop"""; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""HADOC LocalDrop"" dir=in action=allow program=""{app}\{#MyAppExeName}"" enable=yes profile=any remoteip=localsubnet"; Flags: runhidden
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch HADOC LocalDrop"; Flags: postinstall nowait skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""HADOC LocalDrop"""; Flags: runhidden; RunOnceId: "RemoveLocalDropFirewall"

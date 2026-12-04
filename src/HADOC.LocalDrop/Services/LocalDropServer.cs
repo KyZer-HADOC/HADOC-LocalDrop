@@ -7,6 +7,7 @@ using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using HADOC.LocalDrop.Models;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -26,6 +27,11 @@ public sealed class LocalDropServer : IAsyncDisposable
     private string? _pairedDeviceId;
     private string _pairedDeviceName = "Waiting for phone";
     private int _port;
+
+    // Virtual / tunnel adapters are valid IPs but never the network a phone shares with this PC.
+    private static readonly Regex VirtualAdapterPattern = new(
+        "vEthernet|VMware|VirtualBox|Hyper-V|WSL|Tailscale|ZeroTier|Loopback|Bluetooth|TAP-|Npcap",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public event Action<ChatMessage>? ChatReceived;
     public event Action<string>? DeviceConnected;
@@ -77,7 +83,7 @@ public sealed class LocalDropServer : IAsyncDisposable
 
     public IReadOnlyList<string> GetLocalAddresses()
     {
-        var candidates = new List<(string Address, bool HasGateway, bool IsWifi)>();
+        var candidates = new List<(string Address, bool HasGateway, bool IsWifi, bool IsVirtual)>();
         foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
         {
             if (adapter.OperationalStatus != OperationalStatus.Up ||
@@ -87,6 +93,7 @@ public sealed class LocalDropServer : IAsyncDisposable
             try
             {
                 var properties = adapter.GetIPProperties();
+                var isVirtual = VirtualAdapterPattern.IsMatch(adapter.Name + " " + adapter.Description);
                 var hasGateway = properties.GatewayAddresses.Any(g =>
                     g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any));
 
@@ -99,13 +106,14 @@ public sealed class LocalDropServer : IAsyncDisposable
                     if (text.StartsWith("169.254.", StringComparison.Ordinal))
                         continue;
                     candidates.Add((text, hasGateway,
-                        adapter.NetworkInterfaceType == NetworkInterfaceType.Wireless80211));
+                        adapter.NetworkInterfaceType == NetworkInterfaceType.Wireless80211, isVirtual));
                 }
             }
             catch (NetworkInformationException) { }
         }
 
-        return candidates.OrderByDescending(x => x.HasGateway)
+        return candidates.OrderBy(x => x.IsVirtual)
+            .ThenByDescending(x => x.HasGateway)
             .ThenByDescending(x => x.IsWifi)
             .Select(x => x.Address).Distinct().ToArray();
     }
@@ -158,7 +166,11 @@ public sealed class LocalDropServer : IAsyncDisposable
                 return;
             }
 
-            if (_pairedDeviceId is not null && !string.Equals(_pairedDeviceId, deviceId, StringComparison.Ordinal))
+            // A different device may only be refused while the paired one is actually live.
+            // If the old phone vanished (app killed, out of range) its pairing must not lock the PC.
+            if (_pairedDeviceId is not null &&
+                !string.Equals(_pairedDeviceId, deviceId, StringComparison.Ordinal) &&
+                !_sockets.IsEmpty)
             {
                 context.Response.StatusCode = StatusCodes.Status409Conflict;
                 await context.Response.WriteAsJsonAsync(new
@@ -168,7 +180,7 @@ public sealed class LocalDropServer : IAsyncDisposable
                 return;
             }
 
-            var isNewDevice = _pairedDeviceId is null;
+            var isNewDevice = !string.Equals(_pairedDeviceId, deviceId, StringComparison.Ordinal);
             _pairedDeviceId = deviceId;
             _pairedDeviceName = string.IsNullOrWhiteSpace(deviceName)
                 ? "Mobile device"
@@ -427,15 +439,20 @@ public sealed class LocalDropServer : IAsyncDisposable
     public string CreatePairUrl(string ipAddress, string wifiSsid, string wifiPassword)
     {
         if (_app is null) throw new InvalidOperationException("Start the LocalDrop server first.");
+        var baseUrl = $"http://{ipAddress}:{_port}/?token={Uri.EscapeDataString(_token)}";
+
+        // Router Wi-Fi details are optional. Without them the phone connects over the
+        // Wi-Fi it is already on (the common "same network" case).
         if (string.IsNullOrWhiteSpace(wifiSsid))
-            throw new ArgumentException("A router Wi-Fi name is required.", nameof(wifiSsid));
+            return baseUrl;
+
         if (wifiPassword.Length < 8 || wifiPassword.Length > 63)
             throw new ArgumentException("The WPA/WPA2 Wi-Fi password must be 8–63 characters.", nameof(wifiPassword));
 
         // The QR is private pairing material: Android uses these values with
-        // WifiNetworkSpecifier so the phone can request a temporary router join.
+        // WifiNetworkSpecifier only when the phone cannot already reach the PC.
         // Keep the QR private; its URL contains the Wi-Fi passphrase.
-        return $"http://{ipAddress}:{_port}/?token={Uri.EscapeDataString(_token)}" +
+        return baseUrl +
             $"&wifiSsid={Uri.EscapeDataString(wifiSsid)}" +
             $"&wifiPassword={Uri.EscapeDataString(wifiPassword)}" +
             "&wifiSecurity=WPA2";

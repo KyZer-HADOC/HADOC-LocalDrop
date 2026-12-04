@@ -86,11 +86,16 @@ public partial class MainWindow : Window
             {
                 var routerSsid = RouterSsidBox.Text.Trim();
                 var routerPassword = RouterPasswordBox.Password;
-                if (string.IsNullOrWhiteSpace(routerSsid))
-                    throw new InvalidOperationException("Enter the router Wi-Fi name (SSID).");
-                if (routerPassword.Length < 8 || routerPassword.Length > 63)
-                    throw new InvalidOperationException("Enter the router's WPA/WPA2 password (8–63 characters).");
-                SaveRouterWifiSettings(routerSsid, routerPassword);
+                // Router Wi-Fi details are optional: leave both blank when the phone is already
+                // on the same Wi-Fi as this PC. If either is filled in, both must be valid.
+                if (routerSsid.Length > 0 || routerPassword.Length > 0)
+                {
+                    if (string.IsNullOrWhiteSpace(routerSsid))
+                        throw new InvalidOperationException("Enter the router Wi-Fi name (SSID), or clear the password to skip.");
+                    if (routerPassword.Length < 8 || routerPassword.Length > 63)
+                        throw new InvalidOperationException("Enter the router's WPA/WPA2 password (8–63 characters), or clear both fields to skip.");
+                    SaveRouterWifiSettings(routerSsid, routerPassword);
+                }
 
                 await _server.StartAsync();
                 var addresses = _server.GetLocalAddresses();
@@ -224,19 +229,22 @@ public partial class MainWindow : Window
 
         var ssid = RouterSsidBox.Text.Trim();
         var password = RouterPasswordBox.Password;
-        if (string.IsNullOrWhiteSpace(ssid) || password.Length < 8 || password.Length > 63)
+        var hasWifi = ssid.Length > 0 || password.Length > 0;
+        if (hasWifi && (string.IsNullOrWhiteSpace(ssid) || password.Length < 8 || password.Length > 63))
         {
             _currentUrl = null;
             QrImage.Source = null;
             QrPlaceholder.Visibility = Visibility.Visible;
             QrPlaceholder.Children.OfType<TextBlock>().Last().Text =
-                "Enter the router Wi-Fi name and password to generate the pairing QR.";
-            UrlText.Text = "Router Wi-Fi details are required for automatic phone connection.";
+                "Finish the Wi-Fi name and password (8–63 characters), or clear both to skip.";
+            UrlText.Text = "Router Wi-Fi details are incomplete.";
             return;
         }
 
-        _currentUrl = _server.CreatePairUrl(address, ssid, password);
-        UrlText.Text = "Private pairing QR ready. Scan with the HADOC LocalDrop Android app to request a temporary router connection.";
+        _currentUrl = _server.CreatePairUrl(address, hasWifi ? ssid : "", hasWifi ? password : "");
+        UrlText.Text = hasWifi
+            ? "Private pairing QR ready. The phone connects over its current Wi-Fi if it can reach this PC, otherwise requests a temporary router connection."
+            : "Pairing QR ready. Scan with the HADOC LocalDrop Android app while the phone is on the same Wi-Fi as this PC.";
 
         using var generator = new QRCodeGenerator();
         using var data = generator.CreateQrCode(_currentUrl, QRCodeGenerator.ECCLevel.Q);
@@ -252,7 +260,9 @@ public partial class MainWindow : Window
 
         QrImage.Source = bitmap;
         QrPlaceholder.Visibility = Visibility.Collapsed;
-        StatusText.Text = "Waiting for your phone · QR contains temporary Wi-Fi join details. Keep it private.";
+        StatusText.Text = hasWifi
+            ? "Waiting for your phone · QR contains Wi-Fi join details. Keep it private."
+            : "Waiting for your phone · Scan the QR with the HADOC LocalDrop Android app.";
     }
 
     private void CopyLink_Click(object sender, RoutedEventArgs e)

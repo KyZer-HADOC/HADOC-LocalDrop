@@ -137,7 +137,7 @@
                                            FontSize="9" FontWeight="Bold" Margin="0,0,0,7"/>
                                 <ComboBox x:Name="AddressBox" Height="38"
                                           SelectionChanged="AddressBox_SelectionChanged"/>
-                                <TextBlock Text="ROUTER WI-FI DETAILS · ONE-TIME PHONE JOIN"
+                                <TextBlock Text="ROUTER WI-FI DETAILS · OPTIONAL"
                                            Foreground="#FF858B" FontSize="9" FontWeight="Bold"
                                            Margin="0,13,0,6"/>
                                 <TextBlock Text="Wi-Fi name (SSID)" Foreground="#A7B3C4"
@@ -154,7 +154,7 @@
                                              BorderBrush="#303D51" BorderThickness="1"
                                              PasswordChanged="RouterWifi_Changed"
                                              ToolTip="The Wi-Fi password is protected on this PC and included in its private pairing QR."/>
-                                <TextBlock x:Name="UrlText" Text="Enter the router Wi-Fi name and password to create a private QR."
+                                <TextBlock x:Name="UrlText" Text="Optional: leave blank if your phone is already on this PC's Wi-Fi."
                                            Foreground="#98A6B8" FontSize="10" TextWrapping="Wrap"
                                            Margin="1,9,1,0"/>
                                 <TextBlock Text="Saved encrypted for your Windows account when you start LocalDrop. The QR contains the Wi-Fi details; keep it private."
