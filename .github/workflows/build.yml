@@ -31,6 +31,9 @@ jobs:
       - name: Restore
         run: dotnet restore src/HADOC.LocalDrop/HADOC.LocalDrop.csproj
 
+      - name: Run Windows unit tests
+        run: dotnet test tests/HADOC.LocalDrop.Tests/HADOC.LocalDrop.Tests.csproj --configuration Release
+
       - name: Publish self-contained Windows x64 app
         run: >
           dotnet publish src/HADOC.LocalDrop/HADOC.LocalDrop.csproj
