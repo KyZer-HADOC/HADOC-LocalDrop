@@ -126,6 +126,32 @@ jobs:
           fail_on_unmatched_files: true
           generate_release_notes: false
 
+      - name: Publish HADOC LocalDrop v2.0.0
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.head_commit.message == 'Publish HADOC LocalDrop v2.0.0'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.0
+          name: HADOC LocalDrop v2.0.0
+          body: |
+            ## HADOC LocalDrop v2.0.0
+
+            Major connection update for Windows and Android.
+
+            - Improved Windows local-network connection and adapter selection.
+            - Added Windows local IPv4 discovery tests and installer firewall handling.
+            - Android companion supports QR pairing with Same Wi-Fi and Hotspot modes.
+            - Hotspot mode uses Android Local-Only Hotspot for phone-to-phone sharing when devices do not share a router.
+            - Improved hotspot host-address discovery with multiple fallbacks and retries.
+            - Added clearer errors for QR codes scanned from a different network.
+            - Updated setup and testing documentation.
+
+            **Important:** Automated build and unit tests passed. Real-device Wi-Fi, 4G-to-4G hotspot, chat, and file-transfer testing has not yet been completed. Test on trusted devices before relying on it for important transfers.
+          files: artifacts/HADOC-LocalDrop-Setup.exe
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+
       - name: Publish GitHub Release for version tags
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
