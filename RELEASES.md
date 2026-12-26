@@ -43,3 +43,10 @@ Windows release version: **1.0.4**.
 ### Notes
 
 This is an early PC-to-mobile release. The Windows build and installer are checked by GitHub Actions. Real-world transfer speed and phone compatibility still need testing on physical devices. Wi-Fi Direct automation and Bluetooth fallback are not included yet.
+
+
+## v2.0.2 — Promo rewards
+
+- Added a Promo button to the Windows app header.
+- Displays `LDrop-1367` for 180 Gems with Copy Code and Redeem Gems actions.
+- Opens the KyZer Gems shop for redemption.

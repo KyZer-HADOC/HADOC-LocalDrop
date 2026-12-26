@@ -265,6 +265,11 @@ public partial class MainWindow : Window
             : "Waiting for your phone · Scan the QR with the HADOC LocalDrop Android app.";
     }
 
+    private void Promo_Click(object sender, RoutedEventArgs e)
+    {
+        new PromoWindow { Owner = this }.ShowDialog();
+    }
+
     private void CopyLink_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_currentUrl))

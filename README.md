@@ -146,3 +146,8 @@ Every push to `main` runs the **Build Windows Setup** GitHub Actions workflow. I
 ---
 
 **HADOC LocalDrop** · Built by **KyZer_HADOC**
+
+
+## Promo rewards
+
+Click **Promo** in the Windows app header to see the LocalDrop reward code `LDrop-1367` for **180 Gems**. Copy the code or open the KyZer Gems shop to redeem it after signing in.
